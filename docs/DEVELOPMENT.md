@@ -14,7 +14,7 @@ Supabase Auth handles Google, GitHub and email/password sign-in. New email/passw
 
 ## Curriculum import
 
-The importer reads TXT, DOCX and text-based PDF files in the browser, detects semester tables and syllabus headings, and presents an editable preview. Users review course codes, credits, units and topics before creating separate profiles. Image-only PDFs require OCR before import, and detection depends on the document's layout.
+The importer runs in the browser and accepts TXT, DOCX, text-based PDFs, and pasted text. PDF rows are reconstructed from text coordinates using the PDF.js compatibility build. DOCX extraction preserves table cells and merged headings. The parser handles labeled columns in different orders, course and unit headings, and courses without codes. The preview lets users correct the draft before creating semester profiles. Image-only PDFs require OCR before import.
 
 ## Grade projections
 
@@ -28,7 +28,8 @@ The target calculator reports the average required across unentered assessment w
 | --- | --- |
 | `index.html`, `style.css`, `navigation.js` | Application shell, visual design and navigation |
 | `app.js`, `subject-overview.js` | Workspace interface, tracking and grade calculations |
-| `extra.js` | Curriculum import and shared defaults |
+| `curriculum-import.js` | Curriculum extraction and parsing |
+| `extra.js` | Import preview and shared defaults |
 | `cloud.js`, `backend/schema.sql` | Authentication, synchronization and database access rules |
 | `help.js` | In-app user guide |
 

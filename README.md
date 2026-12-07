@@ -30,7 +30,7 @@ Open **How to use** in the top navigation for the complete guide, including defa
 
 ## Import and grade estimates
 
-The importer processes files up to 20 MB in your browser. Run OCR on image-only PDFs first. Results depend on the document layout, so check any generated course codes and credits, and fill in missing units before creating profiles.
+The importer reads PDFs, DOCX files and TXT files up to 20 MB in your browser. It recognizes semester tables with labeled columns and single-course syllabi. If an upload fails, use **Paste syllabus text**. For image-only PDFs, run OCR first and upload the result or paste the extracted text. Check generated course codes, credits and missing units before creating profiles.
 
 Grade projections extend your current weighted average across remaining course weight. SGPA uses credit-weighted predictions for eligible scored courses. CGPA adds the previous credits and CGPA you enter. The target calculator shows the average needed across all unentered weight. If the final exam is the only unentered assessment, that average is the percentage needed on that exam. Follow your institution’s published grading and exam rules for official results.
 
