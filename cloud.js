@@ -214,8 +214,25 @@
         showAccount();
       };
       dialog.querySelector('.export-draft').onclick=downloadDraft;
-      if(conflict)dialog.querySelector('.load-latest').onclick=async()=>{if(!confirm('Load the latest saved account data? Unsynced changes in this tab will be replaced. Export a backup first if you need to keep them.'))return;sessionStorage.removeItem('study-draft:'+user.id);ready=false;conflict=false;dirty=false;const {data}=await client.auth.getSession();await loadAccount(data.session);showAccount();};
-      dialog.querySelector('.import-guest').onclick=async()=>{if(!confirm('Replace this account’s workspace with this browser’s guest workspace? Export a backup of the current account first if needed.'))return;adapter.replace(guest());persist(adapter.read());if(autosaveEnabled())await flush();showAccount();};
+      const accountId=user.id;
+      if(conflict)dialog.querySelector('.load-latest').onclick=async event=>{
+        const approved=await showStudyDialog({
+          title:'Load latest account data?',message:'This replaces unsynced changes in this tab. Export a backup first if you need to keep them.',
+          action:'Load latest data',kind:'danger',trigger:event.currentTarget
+        });
+        if(!approved||!dialog.open||user?.id!==accountId||!conflict)return;
+        sessionStorage.removeItem('study-draft:'+accountId);ready=false;conflict=false;dirty=false;
+        const {data}=await client.auth.getSession();
+        await loadAccount(data.session);showAccount();
+      };
+      dialog.querySelector('.import-guest').onclick=async event=>{
+        const approved=await showStudyDialog({
+          title:'Copy guest workspace?',message:'This replaces the profiles in your account with the profiles saved in this browser’s guest workspace. Export an account backup first if needed.',
+          action:'Replace account workspace',kind:'danger',trigger:event.currentTarget
+        });
+        if(!approved||!dialog.open||user?.id!==accountId||!ready||conflict)return;
+        adapter.replace(guest());persist(adapter.read());if(autosaveEnabled())await flush();showAccount();
+      };
       dialog.querySelector('.sign-out').onclick=async()=>{if(dirty&&autosaveEnabled()&&!(await flush()))return showAccount('Your changes have not synced yet. Export a backup or resolve the sync issue before signing out.');const {error}=await client.auth.signOut({scope:'local'});if(error)return showAccount(error.message);leaveAccount();close();};
     }else{
       dialog.querySelectorAll('.oauth-signin:not(:disabled)').forEach(button=>button.onclick=async()=>{

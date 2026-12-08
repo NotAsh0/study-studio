@@ -167,6 +167,14 @@ h1{letter-spacing:-.035em}
   .subject-table td:last-child button{width:100%}
 }
 
+.study-dialog{width:min(calc(100% - 32px),440px);max-height:calc(100% - 32px);overflow-wrap:anywhere;overscroll-behavior:contain}
+.study-dialog h2{margin-top:0}
+.study-dialog-message{margin:8px 0 0}
+.study-dialog-error{margin:8px 0 0;color:#ffb3a7;font-size:13px}
+.study-dialog-error:empty{margin:0}
+.study-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
+
+
 @media(max-width:650px){
   .sync-indicator #syncSummary{display:inline}
   .sync-indicator{font-size:11px}

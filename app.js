@@ -22,9 +22,101 @@ function openCourseForm(p,index,mode){
 }
 function bind(p){if($('#startImport'))$('#startImport').onclick=()=>{page='import';render()};if($('#startManual'))$('#startManual').onclick=()=>{page='settings';render();$('#addCourse').scrollIntoView({block:'center'});$('#addCourse').click()};if($('#courseSort'))$('#courseSort').onchange=e=>{let list=$('.course-list'),rows=[...list.querySelectorAll('.open-course')];rows.sort((a,b)=>e.target.value==='progress'?(+a.dataset.progress-+b.dataset.progress)||(+a.dataset.i-+b.dataset.i):+a.dataset.i-+b.dataset.i);rows.forEach(row=>list.appendChild(row))};if($('#reviewNow'))$('#reviewNow').onclick=()=>{let i=p.courses.findIndex(c=>topics(c).some(x=>status(p,c,x.u,x.t)==='Revision needed'));if(i<0)return;selected=i;page='syllabus';render();let f=$('#filter');if(f){if(![...f.options].some(o=>o.value==='Revision needed'))f.add(new Option('Revision needed','Revision needed'));f.value='Revision needed';f.onchange()}};if($('#getStarted'))$('#getStarted').onclick=()=>{page='settings';render()};document.querySelectorAll('.subject-select').forEach(b=>b.onclick=()=>{selected=+b.dataset.i;render()});if($('.subject-syllabus'))$('.subject-syllabus').onclick=()=>{page='syllabus';render()};if($('.subject-scores'))$('.subject-scores').onclick=()=>{page='grades';render()};document.querySelectorAll('.open-course').forEach(b=>b.onclick=()=>{selected=+b.dataset.i;page='syllabus';render()});let sel=$('#courseSelect');if(sel)sel.onchange=()=>{selected=+sel.value;render()};document.querySelectorAll('.status').forEach(x=>x.onchange=()=>{p.progress[id(p.courses[selected],x.dataset.u,x.dataset.t)]=x.value;save();x.closest('.topic').dataset.status=x.value;let quick=x.closest('.topic').querySelector('.quick-finish');if(quick){quick.disabled=['Finished','Exam ready'].includes(x.value);quick.textContent=quick.disabled?x.value:'Mark finished';const topic=x.closest('.topic').querySelector('span').textContent;quick.setAttribute('aria-label',quick.disabled?topic+': '+x.value:'Mark '+topic+' finished')}});document.querySelectorAll('.quick-finish').forEach(button=>button.onclick=()=>{const select=button.closest('.topic').querySelector('.status');select.value='Finished';select.dispatchEvent(new Event('change',{bubbles:true}))});let search=$('#search'),filter=$('#filter');function apply(){document.querySelectorAll('.topic').forEach(t=>t.hidden=!(t.dataset.text.includes(search.value.toLowerCase())&&(!filter.value||t.dataset.status===filter.value)))}if(search){search.oninput=apply;filter.onchange=apply}
 let c=p.courses[selected];if($('#targetGrade'))$('#targetGrade').onchange=e=>{if(e.target.value!==''){$('#target').value=e.target.value;$('#target').oninput({target:$('#target')})}};if($('#addScore'))$('#addScore').onclick=()=>{(p.scores[c.code]??=[]).push({name:'Assessment',score:'',max:100,weight:0});save();render()};document.querySelectorAll('.score-row input').forEach(x=>{x.oninput=()=>{p.scores[c.code][x.closest('.score-row').dataset.i][x.dataset.key]=x.value;save()};x.onchange=()=>refreshScoreSummary(p)});document.querySelectorAll('.delete-score').forEach(x=>x.onclick=()=>{p.scores[c.code].splice(x.dataset.i,1);save();render()});if($('#addRule'))$('#addRule').onclick=()=>{p.rules.push({grade:'',min:'',points:''});save();render()};document.querySelectorAll('[data-rule]').forEach(x=>x.onchange=()=>{p.rules[x.closest('.rule-row').dataset.i][x.dataset.rule]=x.value;save();render()});document.querySelectorAll('.delete-rule').forEach(x=>x.onclick=()=>{p.rules.splice(x.dataset.i,1);save();render()});for(let k of ['priorCredits','priorPoints'])if($('#'+k))$('#'+k).onchange=e=>{p[k]=e.target.value;save();render()};if($('#target'))$('#target').oninput=e=>{let rows=p.scores[c.code]||[],valid=rows.filter(r=>r.score!==''&&+r.max>0&&+r.weight>0&&+r.score>=0&&+r.score<=+r.max),w=valid.reduce((a,r)=>a+(+r.weight),0),earned=valid.reduce((a,r)=>a+r.score/r.max*r.weight,0),target=+e.target.value,remain=100-w;let msg=e.target.value===''?'Enter a target to calculate the required average.':target<0||target>100?'Enter a target between 0 and 100.':w>100?'Recorded weights exceed 100%.':remain===0?(earned>=target?'Your recorded score already meets this target.':'No assessment weight remains.'):((target-earned)/remain*100<=0?'Your recorded marks already secure this target.':(target-earned)/remain*100>100?'This target is not achievable with the remaining weight.':`You need an average of ${((target-earned)/remain*100).toFixed(2)}% across the unentered ${remain.toFixed(1)}% of course weight.`);$('#targetResult').textContent=msg};
-if($('#renameProfile'))$('#renameProfile').onclick=()=>{let n=prompt('Profile name',p.name);if(n?.trim()){p.name=n.trim();save();render()}};if($('#deleteProfile'))$('#deleteProfile').onclick=()=>{if(db.profiles.length===1)return alert('Keep at least one profile.');if(confirm('Delete this profile and all its study data?')){db.profiles=db.profiles.filter(x=>x.id!==p.id);db.active=db.profiles[0].id;selected=0;save();render()}};if($('#saveStatus'))$('#saveStatus').onclick=()=>{let a=$('#statusEdit').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!a.length||new Set(a).size!==a.length)return alert('Enter unique, nonempty status labels.');if(Object.values(p.progress).some(x=>!a.includes(x))&&!confirm('Some saved statuses are no longer listed. They will reset to the first status. Continue?'))return;for(let k in p.progress)if(!a.includes(p.progress[k]))delete p.progress[k];p.statuses=a;save();render()};if($('#export'))$('#export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='study-studio-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};if($('#importBtn'))$('#importBtn').onclick=()=>$('#importFile').click();if($('#importFile'))$('#importFile').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(v.version!==1||!Array.isArray(v.profiles)||!v.profiles.length||v.profiles.some(x=>!x.id||!Array.isArray(x.courses)||!Array.isArray(x.statuses)||!x.progress||!x.scores||!Array.isArray(x.rules)))throw Error();if(confirm('Replace all profiles in this browser with this backup?')){db=v;selected=0;save();render()}}catch{alert('This is not a valid Study Studio backup.')}};
-if($('#addCourse')){const form=$('#addCourseForm'),button=$('#addCourse'),error=$('#courseFormError');button.onclick=()=>{form.hidden=false;button.setAttribute('aria-expanded','true');$('#newCourseName').focus()};$('#cancelCourse').onclick=()=>{form.hidden=true;button.setAttribute('aria-expanded','false');error.textContent='';button.focus()};form.onsubmit=e=>{e.preventDefault();const name=$('#newCourseName').value.trim(),code=$('#newCourseCode').value.trim(),credits=$('#newCourseCredits').value;if(!name||!code){error.textContent='Enter a course name and code.';return}if(p.courses.some(c=>c.code===code)){error.textContent='That course code is already in this profile. Enter a unique code.';$('#newCourseCode').focus();return}if(credits===''||!Number.isFinite(+credits)||+credits<0){error.textContent='Enter a nonnegative number of credits.';$('#newCourseCredits').focus();return}p.courses.push({name,code,credits:+credits,excluded:false,units:[]});p.scores[code]=structuredClone(commonDefaults().assessments);save();render();$('#addCourse').focus()};}document.querySelectorAll('.editCourse').forEach(b=>b.onclick=()=>openCourseForm(p,+b.dataset.i,'edit'));document.querySelectorAll('.deleteCourse').forEach(b=>b.onclick=()=>{if(confirm('Delete this course, its topics and scores?')){let c=p.courses[b.dataset.i];delete p.scores[c.code];Object.keys(p.progress).filter(k=>k.startsWith(c.code+'|')).forEach(k=>delete p.progress[k]);p.courses.splice(b.dataset.i,1);save();render()}});document.querySelectorAll('.addUnit').forEach(b=>b.onclick=()=>openCourseForm(p,+b.dataset.i,'unit'));document.querySelectorAll('.saveTopics').forEach(b=>b.onclick=()=>{let ci=+b.dataset.c,ui=+b.dataset.u,c=p.courses[ci],u=c.units[ui],old=u.topics.map((t,i)=>[t,p.progress[id(c,ui,i)]]),values=document.querySelector(`.topicEdit[data-c="${ci}"][data-u="${ui}"]`).value.split('\n').map(x=>x.trim()).filter(Boolean);if(new Set(values).size!==values.length)return alert('Topics within a unit must be unique.');old.forEach((_,i)=>delete p.progress[id(c,ui,i)]);u.topics=values;values.forEach((t,i)=>{let found=old.find(x=>x[0]===t);if(found?.[1])p.progress[id(c,ui,i)]=found[1]});save();alert('Topics saved.');});document.querySelectorAll('.deleteUnit').forEach(b=>b.onclick=()=>{if(!confirm('Delete this unit and its topic statuses?'))return;let c=p.courses[b.dataset.c],ui=+b.dataset.u;for(let i=ui;i<c.units.length;i++){let unit=c.units[i];unit.topics.forEach((t,j)=>{let v=p.progress[id(c,i,j)];delete p.progress[id(c,i,j)];if(i>ui&&v)p.progress[id(c,i-1,j)]=v})}c.units.splice(ui,1);save();render()})}
-document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{page=n.dataset.page;render()});$('#profile').onchange=e=>{db.active=e.target.value;selected=0;save();render()};$('#newProfile').onclick=()=>{let n=prompt('Name for the new profile');if(n?.trim()){let p=fresh(n.trim());db.profiles.push(p);db.active=p.id;selected=0;page='settings';save();render()}};save();render();
+const renameProfile=$('#renameProfile'),deleteProfile=$('#deleteProfile'),saveStatus=$('#saveStatus');
+if(renameProfile)renameProfile.onclick=async()=>{
+ const name=await showStudyDialog({title:'Rename profile',action:'Save name',kind:'prompt',value:p.name,trigger:renameProfile});
+ if(!name||!renameProfile.isConnected)return;
+ p.name=name;save();render();$('#renameProfile').focus({preventScroll:true});
+};
+if(deleteProfile)deleteProfile.onclick=async()=>{
+ if(db.profiles.length===1)return showStudyDialog({title:'Keep one profile',message:'Your workspace needs at least one profile.',trigger:deleteProfile});
+ const approved=await showStudyDialog({title:'Delete profile?',message:`Delete “${p.name}” and all its study data?`,action:'Delete profile',kind:'danger',trigger:deleteProfile});
+ if(!approved||!deleteProfile.isConnected)return;
+ db.profiles=db.profiles.filter(x=>x.id!==p.id);db.active=db.profiles[0].id;selected=0;save();render();
+ $('#deleteProfile').focus({preventScroll:true});
+};
+if(saveStatus)saveStatus.onclick=async()=>{
+ const statuses=$('#statusEdit').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!statuses.length||new Set(statuses).size!==statuses.length)return showStudyDialog({
+  title:'Check status labels',message:'Enter unique, nonempty status labels.',trigger:saveStatus
+ });
+ if(Object.values(p.progress).some(x=>!statuses.includes(x))){
+  const approved=await showStudyDialog({
+   title:'Reset removed statuses?',message:'Topics using a removed status will switch to the first status on your list.',
+   action:'Save and reset',kind:'confirm',trigger:saveStatus
+  });
+  if(!approved||!saveStatus.isConnected)return;
+ }
+ for(let key in p.progress)if(!statuses.includes(p.progress[key]))delete p.progress[key];
+ p.statuses=statuses;save();render();$('#saveStatus').focus({preventScroll:true});
+};
+if($('#export'))$('#export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='study-studio-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const importButton=$('#importBtn'),importFile=$('#importFile');
+if(importButton)importButton.onclick=()=>importFile.click();
+if(importFile)importFile.onchange=async()=>{
+ const file=importFile.files[0];
+ if(!file)return;
+ importFile.value='';
+ let backup;
+ try{
+  backup=JSON.parse(await file.text());
+  if(backup.version!==1||!Array.isArray(backup.profiles)||!backup.profiles.length||backup.profiles.some(x=>!x.id||!Array.isArray(x.courses)||!Array.isArray(x.statuses)||!x.progress||!x.scores||!Array.isArray(x.rules)))throw Error();
+ }catch{
+  if(importFile.isConnected)return showStudyDialog({title:'Backup could not be opened',message:'Choose a valid Study Studio backup file.',trigger:importButton});
+  return;
+ }
+ if(!importFile.isConnected)return;
+ const approved=await showStudyDialog({
+  title:'Restore this backup?',message:'This replaces all profiles in the current workspace with the profiles from this backup.',
+  action:'Restore backup',kind:'danger',trigger:importButton
+ });
+ if(!approved||!importFile.isConnected)return;
+ db=backup;selected=0;save();render();$('#importBtn').focus({preventScroll:true});
+};
+if($('#addCourse')){const form=$('#addCourseForm'),button=$('#addCourse'),error=$('#courseFormError');button.onclick=()=>{form.hidden=false;button.setAttribute('aria-expanded','true');$('#newCourseName').focus()};$('#cancelCourse').onclick=()=>{form.hidden=true;button.setAttribute('aria-expanded','false');error.textContent='';button.focus()};form.onsubmit=e=>{e.preventDefault();const name=$('#newCourseName').value.trim(),code=$('#newCourseCode').value.trim(),credits=$('#newCourseCredits').value;if(!name||!code){error.textContent='Enter a course name and code.';return}if(p.courses.some(c=>c.code===code)){error.textContent='That course code is already in this profile. Enter a unique code.';$('#newCourseCode').focus();return}if(credits===''||!Number.isFinite(+credits)||+credits<0){error.textContent='Enter a nonnegative number of credits.';$('#newCourseCredits').focus();return}p.courses.push({name,code,credits:+credits,excluded:false,units:[]});p.scores[code]=structuredClone(commonDefaults().assessments);save();render();$('#addCourse').focus()};}
+document.querySelectorAll('.editCourse').forEach(b=>b.onclick=()=>openCourseForm(p,+b.dataset.i,'edit'));
+document.querySelectorAll('.addUnit').forEach(b=>b.onclick=()=>openCourseForm(p,+b.dataset.i,'unit'));
+document.querySelectorAll('.deleteCourse').forEach(b=>b.onclick=async()=>{
+ const course=p.courses[b.dataset.i];
+ const approved=await showStudyDialog({
+  title:'Delete course?',message:`Delete “${course.name}”, its topics and scores?`,action:'Delete course',kind:'danger',trigger:b
+ });
+ if(!approved||!b.isConnected)return;
+ delete p.scores[course.code];
+ Object.keys(p.progress).filter(key=>key.startsWith(course.code+'|')).forEach(key=>delete p.progress[key]);
+ p.courses.splice(b.dataset.i,1);save();render();$('#addCourse').focus();
+});
+document.querySelectorAll('.saveTopics').forEach(b=>b.onclick=()=>{
+ const ci=+b.dataset.c,ui=+b.dataset.u,c=p.courses[ci],u=c.units[ui],old=u.topics.map((t,i)=>[t,p.progress[id(c,ui,i)]]);
+ const values=document.querySelector(`.topicEdit[data-c="${ci}"][data-u="${ui}"]`).value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(new Set(values).size!==values.length)return showStudyDialog({title:'Check topic names',message:'Topics within a unit must be unique.',trigger:b});
+ old.forEach((_,i)=>delete p.progress[id(c,ui,i)]);
+ u.topics=values;
+ values.forEach((t,i)=>{const found=old.find(x=>x[0]===t);if(found?.[1])p.progress[id(c,ui,i)]=found[1]});
+ save();showStudyDialog({title:'Topics saved',trigger:b});
+});
+document.querySelectorAll('.deleteUnit').forEach(b=>b.onclick=async()=>{
+ const ci=+b.dataset.c,ui=+b.dataset.u,c=p.courses[ci];
+ const approved=await showStudyDialog({
+  title:'Delete unit?',message:`Delete “${c.units[ui].name}” and its topic statuses?`,action:'Delete unit',kind:'danger',trigger:b
+ });
+ if(!approved||!b.isConnected)return;
+ for(let i=ui;i<c.units.length;i++){
+  c.units[i].topics.forEach((_,j)=>{const value=p.progress[id(c,i,j)];delete p.progress[id(c,i,j)];if(i>ui&&value)p.progress[id(c,i-1,j)]=value});
+ }
+ c.units.splice(ui,1);save();render();
+ const addUnit=document.querySelector(`.addUnit[data-i="${ci}"]`);
+ addUnit.closest('details').open=true;
+ addUnit.focus();
+})}
+
+document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{page=n.dataset.page;render()});$('#profile').onchange=e=>{db.active=e.target.value;selected=0;save();render()};const newProfileButton=$('#newProfile');
+newProfileButton.onclick=async()=>{
+ const workspace=db;
+ const name=await showStudyDialog({title:'Create profile',action:'Create profile',kind:'prompt',trigger:newProfileButton});
+ if(!name||db!==workspace||StudyCloud.isLoading())return;
+ const p=fresh(name);db.profiles.push(p);db.active=p.id;selected=0;page='settings';save();render();$('#profile').focus({preventScroll:true});
+};save();render();
 
 
 
