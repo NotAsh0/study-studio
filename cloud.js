@@ -1,6 +1,7 @@
 (() => {
   const GUEST_KEY='study-studio-v1';
   const AUTOSAVE_KEY='study-autosave:';
+  const ACTIVITY_KEY='study-activity:';
   let client,adapter,user=null,revision=0,lastSaved='',dirty=false,loading=false,timer,flight=null,conflict=false,ready=false,message='',switching=null;
   let revisionChannel=null,latestOtherRevision=0;
   let lastObserved='',savingSnapshot=null;
@@ -62,6 +63,18 @@
   }
   function guest(){try{const v=JSON.parse(localStorage.getItem(GUEST_KEY));if(validWorkspace(v))return v;}catch{}return adapter.blank();}
   function cache(){if(user)sessionStorage.setItem('study-draft:'+user.id,JSON.stringify({workspace:adapter.read(),revision,dirty}));}
+  async function recordDailyActivity(accountId){
+    const today=new Date().toISOString().slice(0,10);
+    const cacheKey=ACTIVITY_KEY+accountId;
+    if(localStorage.getItem(cacheKey)===today)return;
+    try{
+      const {error}=await client.rpc('record_study_activity');
+      if(error)throw error;
+      localStorage.setItem(cacheKey,today);
+    }catch(error){
+      console.warn('Study activity tracking failed. Workspace data is unaffected.',error?.message||error);
+    }
+  }
   function render(){adapter?.render();}
   function flagSyncConflict(){
     clearTimeout(timer);
@@ -116,6 +129,7 @@
           showSyncState();
           scheduleAutosave();
         }
+        void recordDailyActivity(session.user.id);
       }catch(error){loading=false;ready=false;status('Account data could not load. Open My account to retry.');showAccount(error.message||'Unable to load your saved data.');render();}
     })();
     try{await switching;}finally{switching=null;}
