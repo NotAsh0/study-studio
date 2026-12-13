@@ -20,15 +20,13 @@ function runAnalytics(hostname) {
   return { scripts, window };
 }
 
-test('Vercel pageview script loads only on production Vercel hosts', () => {
-  for (const hostname of ['studystudio-tracker.vercel.app', 'snucstudies.vercel.app']) {
-    const { scripts } = runAnalytics(hostname);
-    assert.equal(scripts.length, 1);
-    assert.equal(scripts[0].src, '/_vercel/insights/script.js');
-    assert.equal(scripts[0].defer, true);
-  }
+test('Vercel pageview script loads only on the public app hostname', () => {
+  const { scripts } = runAnalytics('studystudio-tracker.vercel.app');
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0].src, '/_vercel/insights/script.js');
+  assert.equal(scripts[0].defer, true);
 
-  for (const hostname of ['notash0.github.io', 'localhost', 'snucstudies-git-preview.vercel.app']) {
+  for (const hostname of ['snucstudies.vercel.app', 'notash0.github.io', 'localhost', 'snucstudies-git-preview.vercel.app']) {
     assert.equal(runAnalytics(hostname).scripts.length, 0);
   }
 });

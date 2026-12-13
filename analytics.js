@@ -1,10 +1,5 @@
 (() => {
-  const productionHosts = new Set([
-    'studystudio-tracker.vercel.app',
-    'snucstudies.vercel.app'
-  ]);
-
-  if (!productionHosts.has(window.location.hostname)) return;
+  if (window.location.hostname !== 'studystudio-tracker.vercel.app') return;
 
   window.va = window.va || function () {
     (window.vaq = window.vaq || []).push(arguments);
